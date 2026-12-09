@@ -236,6 +236,16 @@ td.nowrap{white-space:nowrap}
     </div>
   </section>
 
+  <section id="v-expenses" data-view="expenses" hidden>
+    <div class="tiles" id="exTiles"></div>
+    <div class="note" id="exNote"></div>
+    <div class="grid2">
+      <div class="panel tbl"><h3>Fixed monthly outflows</h3><div id="exFixed"></div></div>
+      <div class="panel tbl"><h3>Where the money goes</h3><div id="exBar"></div><h3 style="margin-top:16px">Other expenses</h3><div id="exOther"></div></div>
+    </div>
+    <div class="panel tbl" style="margin-top:20px"><h3>Mutual fund SIPs last month</h3><p class="hint">Every SIP debit in the latest statement, added up per fund.</p><div id="exSips"></div></div>
+  </section>
+
   <footer><span id="foot"></span> <button type="button" id="lock" class="link">Lock this device</button></footer>
 </div>
 
@@ -679,20 +689,44 @@ function renderNetworth() {
   $("#nwAssets").innerHTML = table(ac, N.assets);
   $("#nwLiab").innerHTML = table(ac, N.liabilities);
 }
-const SPECIAL = {buy: ["Stocks to consider buying", renderBuy], held: ["Stocks you bought", renderHeld], daily: ["Daily NSE scan", renderDaily], mine: ["My portfolio", renderMine], networth: ["Net worth and goals", renderNetworth]};
+function renderExpenses() {
+  const E = ((ALL.trades || {}).networth || {}).expenses;
+  if (!E) { $("#exTiles").innerHTML = `<div class="empty">No expense data yet.</div>`; return; }
+  $("#subtitle").textContent = `Per month · built ${ALL.generated}`;
+  const inc = E.income.amount, out = E.fixed_total + E.other_total;
+  $("#exTiles").innerHTML = [["Income", rs(inc), E.income.label],
+    ["Fixed outflows", rs(E.fixed_total), `${fmt(100 * E.fixed_total / inc, 0)}% of income`],
+    ["Other expenses", E.other_total ? rs(E.other_total) : "–", E.other_total ? `${fmt(100 * E.other_total / inc, 0)}% of income` : "not added yet"],
+    ["Balance left", rs(E.balance), `${fmt(100 * E.balance / inc, 0)}% of income`]]
+    .map(([k, v, n]) => `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></div>`).join("");
+  $("#exNote").innerHTML = `<p>Balance left = income minus every outflow listed here. Of the fixed outflows, ${rs(E.invest_total)} a month is saving or investing, not spending.</p>`
+    + (E.missing.length ? `<p><b>Not counted yet:</b> ${E.missing.map(esc).join(", ")}. The balance will drop once ${E.missing.length > 1 ? "they are" : "it is"} added.</p>` : "");
+  const kinds = {loan: "Loan", invest: "Investing", save: "Saving", insurance: "Insurance", spend: "Spending"};
+  $("#exFixed").innerHTML = table([{t: "Item", f: r => `<b>${esc(r.item)}</b><div class="funds">${esc(r.note || "")}</div>`},
+    {t: "Type", f: r => `<span class="pill n">${esc(kinds[r.kind] || r.kind)}</span>`},
+    {t: "Per month", n: 1, f: r => r.amount == null ? `<span class="pill w">missing</span>` : rs(r.amount)},
+    {t: "Of income", n: 1, f: r => r.amount == null ? "–" : fmt(100 * r.amount / inc, 1) + "%"}], E.fixed);
+  const segs = [...E.fixed.filter(x => x.amount).map(x => [x.item, x.amount]), ...(E.other_total ? [["Other expenses", E.other_total]] : []), ["Balance left", Math.max(0, E.balance)]];
+  $("#exBar").innerHTML = segs.map(([k, v]) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center;margin:6px 0"><div><div class="funds">${esc(k)}</div><div class="bar" title="${esc(k)}: ${rs(v)}"><i style="width:${fmt(100 * v / inc, 1)}%;${k === "Balance left" ? "background:var(--buy)" : ""}"></i></div></div><div class="funds" style="text-align:right">${rs(v)}</div></div>`).join("");
+  $("#exOther").innerHTML = (E.other || []).length ? table([{t: "Item", f: r => esc(r.item)}, {t: "Per month", n: 1, f: r => rs(r.amount)}], E.other)
+    : `<div class="empty">${esc(E.other_note || "None added yet.")}</div>`;
+  const S = (E.fixed.find(x => x.detail) || {}).detail || [];
+  $("#exSips").innerHTML = table([{t: "Fund", f: r => esc(r.fund)}, {t: "Debits", n: 1, f: r => r.count}, {t: "Total", n: 1, f: r => rs(r.amount)}], S);
+}
+const SPECIAL = {buy: ["Stocks to consider buying", renderBuy], held: ["Stocks you bought", renderHeld], daily: ["Daily NSE scan", renderDaily], mine: ["My portfolio", renderMine], networth: ["Net worth and goals", renderNetworth], expenses: ["Monthly cash flow", renderExpenses]};
 function loadSpecial(cat) {
   curCat = cat; D = null;
   document.querySelectorAll("#cats a").forEach(a => a.setAttribute("aria-current", a.dataset.c === cat ? "page" : "false"));
   $("#views").hidden = true; $("#pending").hidden = true; $("#banner").hidden = true;
   document.querySelectorAll("[data-view]").forEach(s => s.hidden = s.dataset.view !== cat);
   $("#title").textContent = SPECIAL[cat][0];
-  $("#foot").textContent = cat === "networth" ? "Source: portfolio snapshots plus the balances and goals in your financial plan tracker. Estimates are marked. Not investment advice." : cat === "mine" ? "Source: Tickertape portfolio data. Fund overlap from Tickertape's latest fund portfolios. Not investment advice." : cat === "daily" ? "Source: NSE archive files (full bhavcopy with delivery, bulk.csv, block.csv). Fund data: AMC monthly portfolio disclosures. Not investment advice."
+  $("#foot").textContent = cat === "expenses" ? "Source: figures you gave, your latest demat and mutual fund statement, and your US investing app. Not investment advice." : cat === "networth" ? "Source: portfolio snapshots plus the balances and goals in your financial plan tracker. Estimates are marked. Not investment advice." : cat === "mine" ? "Source: Tickertape portfolio data. Fund overlap from Tickertape's latest fund portfolios. Not investment advice." : cat === "daily" ? "Source: NSE archive files (full bhavcopy with delivery, bulk.csv, block.csv). Fund data: AMC monthly portfolio disclosures. Not investment advice."
     : "Prices: Yahoo Finance daily closes (NSE). Fund data: AMC monthly portfolio disclosures. Not investment advice.";
   SPECIAL[cat][1]();
 }
 
 /* ---------- Category + view routing ---------- */
-const CATS = [["small", "Small cap"], ["mid", "Mid cap"], ["large", "Large cap"], ["buy", "Buy list"], ["held", "Bought"], ["daily", "Daily scan"], ["mine", "My portfolio"], ["networth", "Net worth"]];
+const CATS = [["small", "Small cap"], ["mid", "Mid cap"], ["large", "Large cap"], ["buy", "Buy list"], ["held", "Bought"], ["daily", "Daily scan"], ["mine", "My portfolio"], ["networth", "Net worth"], ["expenses", "Expenses"]];
 const views = ["month", "trends", "streaks", "overlap", "pairs", "stock", "status"];
 let ALL = null, curCat = null;
 function load(cat) {
