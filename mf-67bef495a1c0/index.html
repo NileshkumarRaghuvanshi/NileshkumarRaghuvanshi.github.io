@@ -87,6 +87,7 @@ nav#views{margin-top:0;border-top:1px solid var(--line)}
 .sym{color:var(--muted);font:12px var(--f-num)}
 .note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:10px 14px;margin:0 0 16px;font-size:14px}
 .note p{margin:4px 0}
+tr.slip td{background:var(--sell-soft)}
 .gate .msg{font-size:13px;color:var(--sell);min-height:1.2em}
 </style></head><body>
 <div class="gate" id="gate"><form id="gateForm" autocomplete="off">
@@ -238,7 +239,7 @@ const stockBtn = i => `<button class="stock" data-isin="${esc(i)}">${esc(name(i)
 function table(cols, rows, opts={}) {
   if (!rows.length) return `<div class="empty">${opts.empty || "Nothing this period."}</div>`;
   const head = cols.map((c, j) => `<th class="${c.n ? "n" : ""}" ${opts.sortable ? `data-k="${j}"` : ""}>${esc(c.t)}</th>`).join("");
-  const body = rows.map(r => "<tr>" + cols.map(c => {
+  const body = rows.map(r => `<tr class="${opts.rowCls ? opts.rowCls(r) : ""}">` + cols.map(c => {
     const v = c.f(r); return `<td class="${c.n ? "n " : ""}${c.cls ? c.cls(r) : ""}">${v}</td>`; }).join("") + "</tr>").join("");
   return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
@@ -580,6 +581,10 @@ function renderMine() {
     ["Gain", rs(gain), pp(100 * gain / M.total_inv) + " on money put in"],
     ...M.classes.map(([k, i, c]) => [k, rs(c), `${pp(100 * (c - i) / i)} · ${fmt(100 * c / M.total_cur, 0)}% of total`])]
     .map(([k, v, n]) => `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></div>`).join("");
+  const SL = M.slipped || [];
+  $("#banner").hidden = !M.prev_date;
+  if (M.prev_date) $("#banner").textContent = SL.length ? `Slipped into the bottom third of their category since ${M.prev_date}: ` + SL.map(x => `${x.name} (${x.what.replace(/^.*\(|\)$/g, "")})`).join("; ") + ". Highlighted in red below."
+    : `No fund slipped into the bottom third of its category since ${M.prev_date}.`;
   $("#pfNotes").innerHTML = `<p><b>What the data says</b></p><ul class="why">${(M.notes || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul>`;
   const rk = (r, n) => r ? `${r}<span class="funds">/${n}</span>` : "–";
   $("#pfFunds").innerHTML = table([
@@ -591,7 +596,7 @@ function renderMine() {
     {t: "XIRR", n: 1, f: r => r.xirr == null ? "–" : `${fmt(r.xirr, 1)}%<div class="funds">category ${fmt(r.xirr_cat, 1)}%</div>`, cls: r => sgn(r.gap)},
     {t: "Last 1y XIRR", n: 1, f: r => r.x1y == null ? "–" : `${fmt(r.x1y, 1)}%<div class="funds">category ${fmt(r.x1y_cat, 1)}%</div>`, cls: r => r.x1y == null ? "" : sgn(r.x1y - r.x1y_cat)},
     {t: "Rank 1y", n: 1, f: r => rk(r.r1, r.n)}, {t: "3y", n: 1, f: r => rk(r.r3, r.n)}, {t: "5y", n: 1, f: r => rk(r.r5, r.n)},
-  ], M.mf);
+  ], M.mf, {rowCls: r => r.slipped && r.slipped.length ? "slip" : ""});
   const O = M.outgo || [];
   $("#pfOutHint").textContent = M.sips ? "From your statement's SIP list." :
     "Tickertape does not share transactions or SIP mandates, so new money is measured as the rise in each fund's invested amount between snapshots. " +
