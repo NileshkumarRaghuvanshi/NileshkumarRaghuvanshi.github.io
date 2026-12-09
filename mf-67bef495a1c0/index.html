@@ -89,6 +89,7 @@ nav#views{margin-top:0;border-top:1px solid var(--line)}
 .note p{margin:4px 0}
 tr.slip td{background:var(--sell-soft)}
 td.nowrap{white-space:nowrap}
+.chipbtn{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
 #nwGoals td:last-child{min-width:280px}
 .gate .msg{font-size:13px;color:var(--sell);min-height:1.2em}
 </style></head><body>
@@ -241,8 +242,9 @@ td.nowrap{white-space:nowrap}
     <div class="note" id="exNote"></div>
     <div class="grid2">
       <div class="panel tbl"><h3>Fixed monthly outflows</h3><div id="exFixed"></div></div>
-      <div class="panel tbl"><h3>Where the money goes</h3><div id="exBar"></div><h3 style="margin-top:16px">Other expenses</h3><div id="exOther"></div></div>
+      <div class="panel tbl"><h3>Where the money goes</h3><div id="exBar"></div></div>
     </div>
+    <div class="panel tbl" style="margin-top:20px"><h3>Other monthly expenses (editable)</h3><div id="exOther"></div></div>
     <div class="panel tbl" style="margin-top:20px"><h3>Mutual fund SIPs last month</h3><p class="hint">Every SIP debit in the latest statement, added up per fund.</p><div id="exSips"></div></div>
   </section>
 
@@ -689,29 +691,53 @@ function renderNetworth() {
   $("#nwAssets").innerHTML = table(ac, N.assets);
   $("#nwLiab").innerHTML = table(ac, N.liabilities);
 }
+const EXK = "mfpage_expenses_v1";
 function renderExpenses() {
   const E = ((ALL.trades || {}).networth || {}).expenses;
   if (!E) { $("#exTiles").innerHTML = `<div class="empty">No expense data yet.</div>`; return; }
   $("#subtitle").textContent = `Per month · built ${ALL.generated}`;
-  const inc = E.income.amount, out = E.fixed_total + E.other_total;
-  $("#exTiles").innerHTML = [["Income", rs(inc), E.income.label],
-    ["Fixed outflows", rs(E.fixed_total), `${fmt(100 * E.fixed_total / inc, 0)}% of income`],
-    ["Other expenses", E.other_total ? rs(E.other_total) : "–", E.other_total ? `${fmt(100 * E.other_total / inc, 0)}% of income` : "not added yet"],
-    ["Balance left", rs(E.balance), `${fmt(100 * E.balance / inc, 0)}% of income`]]
-    .map(([k, v, n]) => `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></div>`).join("");
-  $("#exNote").innerHTML = `<p>Balance left = income minus every outflow listed here. Of the fixed outflows, ${rs(E.invest_total)} a month is saving or investing, not spending.</p>`
-    + (E.missing.length ? `<p><b>Not counted yet:</b> ${E.missing.map(esc).join(", ")}. The balance will drop once ${E.missing.length > 1 ? "they are" : "it is"} added.</p>` : "");
+  const base = (E.other || []).map(r => ({item: r.item, amount: r.amount, hint: r.hint}));
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(EXK) || "null"); } catch (e) {}
+  let rows = saved && saved.rows ? saved.rows : base;
+  const inc = E.income.amount;
   const kinds = {loan: "Loan", invest: "Investing", save: "Saving", insurance: "Insurance", spend: "Spending"};
   $("#exFixed").innerHTML = table([{t: "Item", f: r => `<b>${esc(r.item)}</b><div class="funds">${esc(r.note || "")}</div>`},
     {t: "Type", f: r => `<span class="pill n">${esc(kinds[r.kind] || r.kind)}</span>`},
     {t: "Per month", n: 1, f: r => r.amount == null ? `<span class="pill w">missing</span>` : rs(r.amount)},
     {t: "Of income", n: 1, f: r => r.amount == null ? "–" : fmt(100 * r.amount / inc, 1) + "%"}], E.fixed);
-  const segs = [...E.fixed.filter(x => x.amount).map(x => [x.item, x.amount]), ...(E.other_total ? [["Other expenses", E.other_total]] : []), ["Balance left", Math.max(0, E.balance)]];
-  $("#exBar").innerHTML = segs.map(([k, v]) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center;margin:6px 0"><div><div class="funds">${esc(k)}</div><div class="bar" title="${esc(k)}: ${rs(v)}"><i style="width:${fmt(100 * v / inc, 1)}%;${k === "Balance left" ? "background:var(--buy)" : ""}"></i></div></div><div class="funds" style="text-align:right">${rs(v)}</div></div>`).join("");
-  $("#exOther").innerHTML = (E.other || []).length ? table([{t: "Item", f: r => esc(r.item)}, {t: "Per month", n: 1, f: r => rs(r.amount)}], E.other)
-    : `<div class="empty">${esc(E.other_note || "None added yet.")}</div>`;
   const S = (E.fixed.find(x => x.detail) || {}).detail || [];
   $("#exSips").innerHTML = table([{t: "Fund", f: r => esc(r.fund)}, {t: "Debits", n: 1, f: r => r.count}, {t: "Total", n: 1, f: r => rs(r.amount)}], S);
+  const totals = () => {
+    const other = rows.reduce((s, r) => s + (+r.amount || 0), 0), bal = inc - E.fixed_total - other;
+    $("#exTiles").innerHTML = [["Income", rs(inc), E.income.label],
+      ["Fixed outflows", rs(E.fixed_total), `${fmt(100 * E.fixed_total / inc, 0)}% of income`],
+      ["Other expenses", other ? rs(other) : "–", other ? `${fmt(100 * other / inc, 0)}% of income · ${rows.filter(r => +r.amount).length} items` : "none entered yet"],
+      ["Balance left", rs(bal), `${fmt(100 * bal / inc, 0)}% of income`]]
+      .map(([k, v, n]) => `<div class="tile"><div class="k">${esc(k)}</div><div class="v ${k === "Balance left" && bal < 0 ? "neg" : ""}">${v}</div><div class="n">${esc(n)}</div></div>`).join("");
+    $("#exNote").innerHTML = `<p>Balance left = income minus fixed outflows minus the other expenses you enter below. Of the fixed outflows, ${rs(E.invest_total)} a month is saving or investing, not spending.</p>`
+      + (E.missing.length ? `<p><b>Not counted yet:</b> ${E.missing.map(esc).join(", ")}.</p>` : "");
+    const segs = [...E.fixed.filter(x => x.amount).map(x => [x.item, x.amount]), ...(other ? [["Other expenses", other]] : []), ["Balance left", Math.max(0, bal)]];
+    $("#exBar").innerHTML = segs.map(([k, v]) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center;margin:6px 0"><div><div class="funds">${esc(k)}</div><div class="bar" title="${esc(k)}: ${rs(v)}"><i style="width:${fmt(100 * v / inc, 1)}%;${k === "Balance left" ? "background:var(--buy)" : ""}"></i></div></div><div class="funds" style="text-align:right">${rs(v)}</div></div>`).join("");
+    $("#exSaved").textContent = saved && saved.at ? `Your entries are saved in this browser (last change ${saved.at}).` : "Nothing typed yet.";
+  };
+  const save = () => { saved = {at: new Date().toLocaleString("en-IN"), rows}; localStorage.setItem(EXK, JSON.stringify(saved)); totals(); };
+  const draw = () => {
+    $("#exOther").innerHTML = `<p class="hint">${esc(E.other_note || "")}</p><table><thead><tr><th>Expense</th><th class="n">Per month (Rs)</th><th></th></tr></thead><tbody>`
+      + rows.map((r, i) => `<tr><td><input type="text" data-i="${i}" data-f="item" value="${esc(r.item)}" aria-label="Expense name" style="width:100%;min-width:140px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)"></td>`
+        + `<td class="n"><input type="number" inputmode="numeric" min="0" step="100" data-i="${i}" data-f="amount" value="${r.amount ?? ""}" placeholder="${r.hint != null ? "e.g. " + esc(r.hint) : ""}" aria-label="Amount for ${esc(r.item)}" style="width:110px;text-align:right;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)"></td>`
+        + `<td><button type="button" class="link" data-del="${i}" aria-label="Remove ${esc(r.item)}">remove</button></td></tr>`).join("")
+      + `</tbody></table><div class="controls" style="margin-top:10px"><button type="button" id="exAdd" class="chipbtn">+ Add expense</button><button type="button" id="exCopy" class="chipbtn">Copy to send to Claude</button><button type="button" id="exReset" class="link">Clear my entries</button></div><p class="hint" id="exSaved"></p>`;
+    $("#exOther").oninput = e => { const x = e.target; if (x.dataset.i == null) return; const r = rows[+x.dataset.i];
+      r[x.dataset.f] = x.dataset.f === "amount" ? (x.value === "" ? null : Math.max(0, +x.value)) : x.value; save(); };
+    $("#exOther").onclick = async e => { const b = e.target;
+      if (b.dataset.del != null) { rows.splice(+b.dataset.del, 1); save(); draw(); }
+      else if (b.id === "exAdd") { rows.push({item: "New expense", amount: null}); save(); draw(); const ins = $("#exOther").querySelectorAll('input[data-f="item"]'); ins[ins.length - 1].select(); }
+      else if (b.id === "exReset") { localStorage.removeItem(EXK); saved = null; rows = base.map(r => ({...r})); draw(); }
+      else if (b.id === "exCopy") { const txt = "My monthly expenses:\n" + rows.filter(r => +r.amount).map(r => `${r.item}: ${r.amount}`).join("\n");
+        try { await navigator.clipboard.writeText(txt); b.textContent = "Copied. Paste it in the chat"; } catch (err) { $("#exSaved").innerHTML = `<textarea readonly rows="6" style="width:100%;font:13px var(--f-num)">${esc(txt)}</textarea>`; } } };
+    totals();
+  };
+  draw();
 }
 const SPECIAL = {buy: ["Stocks to consider buying", renderBuy], held: ["Stocks you bought", renderHeld], daily: ["Daily NSE scan", renderDaily], mine: ["My portfolio", renderMine], networth: ["Net worth and goals", renderNetworth], expenses: ["Monthly cash flow", renderExpenses]};
 function loadSpecial(cat) {
