@@ -207,6 +207,21 @@ nav#views{margin-top:0;border-top:1px solid var(--line)}
     <div class="panel tbl" style="margin-top:20px"><h3>Did these signals work? Backtest</h3><p class="hint" id="dyBtSub"></p><div id="dyBt"></div><ul class="why" id="dyBtNotes"></ul></div>
   </section>
 
+  <section id="v-mine" data-view="mine" hidden>
+    <div class="tiles" id="pfTiles"></div>
+    <div class="note" id="pfNotes"></div>
+    <div class="panel tbl"><h3>Mutual funds</h3><p class="hint">XIRR is your own return on the money you put in, with dates. "Category" is what the same cash flows would have earned in the category average. Ranks are the fund's place in its category (1 = best).</p><div id="pfFunds"></div></div>
+    <div class="grid2" style="margin-top:20px">
+      <div class="panel tbl"><h3>Monthly outgo into funds</h3><p class="hint" id="pfOutHint"></p><div id="pfOut"></div></div>
+      <div class="panel tbl"><h3>How much your big funds overlap</h3><p class="hint" id="pfOvHint"></p><div id="pfOv"></div></div>
+    </div>
+    <div class="grid2" style="margin-top:20px">
+      <div class="panel tbl"><h3>Your biggest stocks, funds and direct together</h3><p class="hint" id="pfLookHint"></p><div id="pfLook"></div></div>
+      <div class="panel tbl"><h3>Stocks you hold</h3><p class="hint">Your real demat holdings. The "Bought" tab only tracks buys you report from the Buy list.</p><div id="pfStocks"></div></div>
+    </div>
+    <div class="panel tbl" style="margin-top:20px"><h3>US stocks</h3><div id="pfUs"></div></div>
+  </section>
+
   <footer><span id="foot"></span> <button type="button" id="lock" class="link">Lock this device</button></footer>
 </div>
 
@@ -553,20 +568,67 @@ function renderDaily() {
     $("#dyBtNotes").innerHTML = bt.notes.map(n => `<li>${esc(n)}</li>`).join("");
   }
 }
-const SPECIAL = {buy: ["Stocks to consider buying", renderBuy], held: ["Stocks you bought", renderHeld], daily: ["Daily NSE scan", renderDaily]};
+/* ---------- My portfolio (Tickertape snapshot) ---------- */
+const rs = v => v == null ? "–" : Math.abs(v) >= 1e5 ? "Rs " + fmt(v / 1e5, 2) + " L" : "Rs " + fmt(v, 0);
+const pp = (v, d=1) => v == null ? "–" : (v > 0 ? "+" : "") + fmt(v, d) + "%";
+function renderMine() {
+  const M = (ALL.trades || {}).myportfolio;
+  if (!M) { $("#pfTiles").innerHTML = `<div class="empty">No portfolio snapshot yet.</div>`; return; }
+  $("#subtitle").textContent = `Snapshot from Tickertape on ${M.date} · ${M.source} · built ${ALL.generated}`;
+  const gain = M.total_cur - M.total_inv;
+  $("#pfTiles").innerHTML = [["Total value", rs(M.total_cur), `invested ${rs(M.total_inv)}`],
+    ["Gain", rs(gain), pp(100 * gain / M.total_inv) + " on money put in"],
+    ...M.classes.map(([k, i, c]) => [k, rs(c), `${pp(100 * (c - i) / i)} · ${fmt(100 * c / M.total_cur, 0)}% of total`])]
+    .map(([k, v, n]) => `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></div>`).join("");
+  $("#pfNotes").innerHTML = `<p><b>What the data says</b></p><ul class="why">${(M.notes || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul>`;
+  const rk = (r, n) => r ? `${r}<span class="funds">/${n}</span>` : "–";
+  $("#pfFunds").innerHTML = table([
+    {t: "Fund", f: r => `<b>${esc(r.name)}</b><div class="sym">${esc(r.sub)} · expense ${fmt(r.exp, 2)}%</div>${r.flags.map(([c, x]) => `<span class="pill ${c}" style="margin:2px 4px 0 0">${esc(x)}</span>`).join("")}`},
+    {t: "Weight", n: 1, f: r => fmt(r.w, 1) + "%"},
+    {t: "Invested", n: 1, f: r => rs(r.inv)},
+    {t: "Value", n: 1, f: r => rs(r.cur)},
+    {t: "Gain", n: 1, f: r => `${rs(r.gain)}<div class="funds">${pp(r.ret)}</div>`, cls: r => sgn(r.gain)},
+    {t: "XIRR", n: 1, f: r => r.xirr == null ? "–" : `${fmt(r.xirr, 1)}%<div class="funds">category ${fmt(r.xirr_cat, 1)}%</div>`, cls: r => sgn(r.gap)},
+    {t: "Last 1y XIRR", n: 1, f: r => r.x1y == null ? "–" : `${fmt(r.x1y, 1)}%<div class="funds">category ${fmt(r.x1y_cat, 1)}%</div>`, cls: r => r.x1y == null ? "" : sgn(r.x1y - r.x1y_cat)},
+    {t: "Rank 1y", n: 1, f: r => rk(r.r1, r.n)}, {t: "3y", n: 1, f: r => rk(r.r3, r.n)}, {t: "5y", n: 1, f: r => rk(r.r5, r.n)},
+  ], M.mf);
+  const O = M.outgo || [];
+  $("#pfOutHint").textContent = M.sips ? "From your statement's SIP list." :
+    "Tickertape does not share transactions or SIP mandates, so new money is measured as the rise in each fund's invested amount between snapshots. " +
+    (O.length ? "" : `First snapshot is ${M.date}; the first monthly figure appears after the next one.`);
+  $("#pfOut").innerHTML = M.sips ? table([{t: "Fund", f: r => esc(r.fund)}, {t: "SIP", n: 1, f: r => rs(r.amount)}, {t: "Date", f: r => esc(r.day || "")}], M.sips.rows || [])
+    : O.length ? O.slice().reverse().map(o => `<p><b>${esc(o.from)} to ${esc(o.to)}: ${rs(o.net)}</b></p>` + table([{t: "Fund", f: r => esc(r.name)}, {t: "Added", n: 1, f: r => rs(r.added), cls: r => sgn(r.added)}], o.funds)).join("")
+    : `<div class="empty">Waiting for a second snapshot.</div>`;
+  const V = M.overlap;
+  $("#pfOvHint").textContent = `Your 5 biggest funds (${fmt(V.covered_pct, 0)}% of your fund money), ${V.asof}. Overlap adds up, stock by stock, the smaller of the two weights; 100 = identical.`;
+  $("#pfOv").innerHTML = table([{t: "Fund", f: r => `${esc(r.a)}<div class="funds">vs ${esc(r.b)}</div>`}, {t: "Overlap", n: 1, f: r => fmt(r.ov, 0) + "%", cls: r => r.ov >= 40 ? "neg" : ""}], V.pairs);
+  $("#pfLookHint").textContent = "Rupees you hold in each stock through those 5 funds plus the shares you hold directly.";
+  $("#pfLook").innerHTML = table([{t: "Stock", f: r => esc(r[0] === "MM" ? "M&M" : r[0])}, {t: "Via funds", n: 1, f: r => rs(r[1])}, {t: "Direct", n: 1, f: r => r[2] ? rs(r[2]) : "–"}, {t: "Total", n: 1, f: r => `<b>${rs(r[1] + r[2])}</b>`}], V.top);
+  $("#pfStocks").innerHTML = table([
+    {t: "Stock", f: r => `<b>${esc(r.name)}</b><div class="sym">${esc(r.sym)} · ${esc(r.sec)}</div>`},
+    {t: "Qty", n: 1, f: r => fmt(r.qty, 0)}, {t: "Avg cost", n: 1, f: r => fmt(r.avg, 2)},
+    {t: "Value", n: 1, f: r => `${rs(r.cur)}<div class="funds">${fmt(r.w, 0)}% of stocks</div>`},
+    {t: "Return", n: 1, f: r => `${pp(r.ret)}<div class="funds">${rs(r.gain)}</div>`, cls: r => sgn(r.gain)}], M.stocks);
+  const U = M.us;
+  $("#pfUs").innerHTML = table([{t: "Stock", f: r => `<b>${esc(r.name)}</b><div class="sym">${esc(r.sym)}</div>`},
+    {t: "Qty", n: 1, f: r => fmt(r.qty, 3)}, {t: "Avg / now (USD)", n: 1, f: r => `${fmt(r.avg_usd, 2)} / ${fmt(r.px_usd, 2)}`},
+    {t: "Value", n: 1, f: r => rs(r.cur_inr)}, {t: "Return", n: 1, f: r => pp(100 * (r.cur_inr - r.inv_inr) / r.inv_inr), cls: r => sgn(r.cur_inr - r.inv_inr)}], U.tickertape)
+    + (U.note ? `<p class="hint" style="margin-top:8px">${esc(U.note)}</p>` : "");
+}
+const SPECIAL = {buy: ["Stocks to consider buying", renderBuy], held: ["Stocks you bought", renderHeld], daily: ["Daily NSE scan", renderDaily], mine: ["My portfolio", renderMine]};
 function loadSpecial(cat) {
   curCat = cat; D = null;
   document.querySelectorAll("#cats a").forEach(a => a.setAttribute("aria-current", a.dataset.c === cat ? "page" : "false"));
   $("#views").hidden = true; $("#pending").hidden = true; $("#banner").hidden = true;
   document.querySelectorAll("[data-view]").forEach(s => s.hidden = s.dataset.view !== cat);
   $("#title").textContent = SPECIAL[cat][0];
-  $("#foot").textContent = cat === "daily" ? "Source: NSE archive files (full bhavcopy with delivery, bulk.csv, block.csv). Fund data: AMC monthly portfolio disclosures. Not investment advice."
+  $("#foot").textContent = cat === "mine" ? "Source: Tickertape portfolio data. Fund overlap from Tickertape's latest fund portfolios. Not investment advice." : cat === "daily" ? "Source: NSE archive files (full bhavcopy with delivery, bulk.csv, block.csv). Fund data: AMC monthly portfolio disclosures. Not investment advice."
     : "Prices: Yahoo Finance daily closes (NSE). Fund data: AMC monthly portfolio disclosures. Not investment advice.";
   SPECIAL[cat][1]();
 }
 
 /* ---------- Category + view routing ---------- */
-const CATS = [["small", "Small cap"], ["mid", "Mid cap"], ["large", "Large cap"], ["buy", "Buy list"], ["held", "Bought"], ["daily", "Daily scan"]];
+const CATS = [["small", "Small cap"], ["mid", "Mid cap"], ["large", "Large cap"], ["buy", "Buy list"], ["held", "Bought"], ["daily", "Daily scan"], ["mine", "My portfolio"]];
 const views = ["month", "trends", "streaks", "overlap", "pairs", "stock", "status"];
 let ALL = null, curCat = null;
 function load(cat) {
