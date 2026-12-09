@@ -621,7 +621,7 @@ function renderMine() {
     {t: "Rank 1y", n: 1, f: r => rk(r.r1, r.n)}, {t: "3y", n: 1, f: r => rk(r.r3, r.n)}, {t: "5y", n: 1, f: r => rk(r.r5, r.n)},
   ], M.mf, {rowCls: r => r.slipped && r.slipped.length ? "slip" : ""});
   const O = M.outgo || [];
-  $("#pfOutHint").textContent = M.sips ? "From your statement's SIP list." :
+  $("#pfOutHint").textContent = M.sips ? (M.sips.label || "From your statement's SIP list.") :
     "Tickertape does not share transactions or SIP mandates, so new money is measured as the rise in each fund's invested amount between snapshots. " +
     (O.length ? "" : `First snapshot is ${M.date}; the first monthly figure appears after the next one.`);
   $("#pfOut").innerHTML = M.sips ? table([{t: "Fund", f: r => esc(r.fund)}, {t: "SIP", n: 1, f: r => rs(r.amount)}, {t: "Date", f: r => esc(r.day || "")}], M.sips.rows || [])
