@@ -648,12 +648,12 @@ function renderMine() {
 function renderNetworth() {
   const N = (ALL.trades || {}).networth;
   if (!N) { $("#nwTiles").innerHTML = `<div class="empty">No net worth data yet.</div>`; return; }
-  const LK = 1e5, H = N.history;
+  const LK = 1e5, HA = N.history, H = HA.filter(h => !h.prov), PV = HA.filter(h => h.prov).pop();
   $("#subtitle").textContent = `As of ${N.date} · built ${ALL.generated}`;
-  const prev = H.length > 1 ? H[H.length - 2] : null;
+  const prev = H.length ? H[H.length - 1] : null;
   const ST = {ok: ["b", "On track"], behind: ["s", "Behind"], watch: ["w", "Below plan"], update: ["w", "Needs your update"], notstarted: ["s", "Not started"], later: ["n", "Not due yet"]};
   const pill = s => `<span class="pill ${ST[s][0]}">${ST[s][1]}</span>`;
-  $("#nwTiles").innerHTML = [["Net worth", rs(N.nw * LK), prev ? `${N.nw - prev.nw >= 0 ? "up" : "down"} ${rs(Math.abs(N.nw - prev.nw) * LK)} since ${prev.month}` : "first month"],
+  $("#nwTiles").innerHTML = [["Net worth", rs(N.nw * LK), prev ? `live, from the ${N.date} snapshot · last month-end ${rs(prev.nw * LK)} (${prev.month})` : "first month"],
     ["You own", rs(N.total_assets * LK), "funds, stocks, EPF, PPF, Sukanya, cash"],
     ["You owe", rs(N.total_liab * LK), "home loan (estimated)"],
     ["Against your plan", pp(100 * N.variance), `core investments ${rs(N.core * LK)} vs plan ${rs(N.core_plan * LK)}`]]
@@ -666,16 +666,17 @@ function renderNetworth() {
   const x = i => H.length === 1 ? (P.l + W - P.r) / 2 : P.l + i * (W - P.l - P.r) / (H.length - 1);
   const y = v => P.t + (hi - v) * (Ht - P.t - P.b) / (hi - lo);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => lo + f * (hi - lo));
-  $("#nwChartHint").textContent = "Net worth = what you own minus the home loan, in Rs lakh. One point per month; a new point is added with each monthly portfolio snapshot.";
+  $("#nwChartHint").textContent = "Net worth = what you own minus the home loan, in Rs lakh. One point per month-end, from your monthly statement. "
+    + (PV ? `${PV.month} is not plotted yet: its only figure so far is a mid-month snapshot, shown in the table as "so far". It becomes a point when that month's statement comes in.` : "");
   $("#nwChart").innerHTML = `<svg viewBox="0 0 ${W} ${Ht}" width="100%" role="img" aria-label="Net worth by month">`
     + ticks.map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v, 0)}L</text>`).join("")
     + `<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${H.map((h, i) => `${x(i)},${y(h.nw)}`).join(" ")}"/>`
     + H.map((h, i) => `<g><circle cx="${x(i)}" cy="${y(h.nw)}" r="14" fill="transparent"/><circle cx="${x(i)}" cy="${y(h.nw)}" r="4.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/><title>${esc(h.month)}: net worth Rs ${fmt(h.nw, 2)} L (own ${fmt(h.assets, 2)} L, owe ${fmt(h.loan, 2)} L)</title>`
       + `<text x="${x(i)}" y="${Ht - 8}" text-anchor="${H.length > 1 && i === H.length - 1 ? "end" : H.length > 1 && i === 0 ? "start" : "middle"}">${esc(h.month)}</text></g>`).join("")
     + `<text x="${x(H.length - 1)}" y="${y(H[H.length - 1].nw) - 12}" text-anchor="middle" style="fill:var(--ink)">${fmt(H[H.length - 1].nw, 1)}L</text></svg>`;
-  $("#nwHist").innerHTML = table([{t: "Month", f: r => esc(r.month)}, {t: "Own", n: 1, f: r => rs(r.assets * LK)}, {t: "Owe", n: 1, f: r => rs(r.loan * LK)},
+  $("#nwHist").innerHTML = table([{t: "Month", f: r => esc(r.month) + (r.prov ? ` <span class="pill n">so far</span>` : "")}, {t: "Own", n: 1, f: r => rs(r.assets * LK)}, {t: "Owe", n: 1, f: r => rs(r.loan * LK)},
     {t: "Net worth", n: 1, f: r => `<b>${rs(r.nw * LK)}</b>`}, {t: "Core vs plan", n: 1, f: r => `${pp(100 * (r.core / r.plan - 1))}<div class="funds">${fmt(r.core, 1)} vs ${fmt(r.plan, 1)} L</div>`, cls: r => sgn(r.core - r.plan)},
-    {t: "Source", f: r => `<span class="funds">${esc(r.src)}</span>`}], H.slice().reverse());
+    {t: "Source", f: r => `<span class="funds">${esc(r.src)}${r.prov ? "; not a month-end figure, so not on the chart" : ""}</span>`}], HA.slice().reverse());
   $("#nwGoals").innerHTML = table([
     {t: "Goal", f: r => `<b>${esc(r.name)}</b><div class="sym">at age ${r.age} · in ${fmt(r.years, 1)} years</div>`},
     {t: "Status", f: r => pill(r.status), cls: () => "nowrap"},
