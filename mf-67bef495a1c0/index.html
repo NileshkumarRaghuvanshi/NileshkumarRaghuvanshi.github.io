@@ -699,7 +699,7 @@ function renderExpenses() {
   $("#subtitle").textContent = `Per month · built ${ALL.generated}`;
   const base = (E.other || []).map(r => ({item: r.item, amount: r.amount, hint: r.hint}));
   let saved = null; try { saved = JSON.parse(localStorage.getItem(EXK) || "null"); } catch (e) {}
-  let rows = saved && saved.rows ? saved.rows : base;
+  let rows = saved && saved.rows && saved.rev === E.other_rev ? saved.rows : base;
   const inc = E.income.amount;
   const kinds = {loan: "Loan", invest: "Investing", save: "Saving", insurance: "Insurance", spend: "Spending"};
   $("#exFixed").innerHTML = table([{t: "Item", f: r => `<b>${esc(r.item)}</b><div class="funds">${esc(r.note || "")}</div>`},
@@ -721,7 +721,7 @@ function renderExpenses() {
     $("#exBar").innerHTML = segs.map(([k, v]) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:center;margin:6px 0"><div><div class="funds">${esc(k)}</div><div class="bar" title="${esc(k)}: ${rs(v)}"><i style="width:${fmt(100 * v / inc, 1)}%;${k === "Balance left" ? "background:var(--buy)" : ""}"></i></div></div><div class="funds" style="text-align:right">${rs(v)}</div></div>`).join("");
     $("#exSaved").textContent = saved && saved.at ? `Your entries are saved in this browser (last change ${saved.at}).` : "Nothing typed yet.";
   };
-  const save = () => { saved = {at: new Date().toLocaleString("en-IN"), rows}; localStorage.setItem(EXK, JSON.stringify(saved)); totals(); };
+  const save = () => { saved = {at: new Date().toLocaleString("en-IN"), rev: E.other_rev, rows}; localStorage.setItem(EXK, JSON.stringify(saved)); totals(); };
   const draw = () => {
     $("#exOther").innerHTML = `<p class="hint">${esc(E.other_note || "")}</p><table><thead><tr><th>Expense</th><th class="n">Per month (Rs)</th><th></th></tr></thead><tbody>`
       + rows.map((r, i) => `<tr><td><input type="text" data-i="${i}" data-f="item" value="${esc(r.item)}" aria-label="Expense name" style="width:100%;min-width:140px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)"></td>`
