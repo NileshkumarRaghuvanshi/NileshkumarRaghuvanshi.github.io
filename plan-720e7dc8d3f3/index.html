@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Private page</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#f7f7f5; --surface:#fff; --text:#1c1f23; --muted:#5b636d; --line:#e3e5e8;
+  --accent:#0f6e6e; --accent-soft:#e3f1f1; --chip:#f0f2f4;
+  --ok:#16794a; --ok-soft:#dcf1e5; --warn:#8a5a00; --warn-soft:#fbefd2; --bad:#b3261e; --bad-soft:#fbe3e1;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111416; --surface:#181c1f; --text:#e8eaed; --muted:#9aa3ad; --line:#2a3035;
+  --accent:#4fc1bf; --accent-soft:#16302f; --chip:#22282c;
+  --ok:#5cc98f; --ok-soft:#14301f; --warn:#e3b341; --warn-soft:#33290f; --bad:#f08a82; --bad-soft:#3a1a19; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:640px;margin:0 auto;padding:16px 14px 64px}
+h1{font-size:1.35rem;margin:0;letter-spacing:-.01em}
+h2{font-size:1rem;margin:0 0 10px}
+p{margin:0 0 8px}
+.muted{color:var(--muted);font-size:.9rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+button,input{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+@media (prefers-color-scheme:dark){button.primary{color:#0b1a1a}}
+button.small{min-height:32px;padding:4px 10px;font-size:.85rem}
+button.link{border:0;background:none;color:var(--accent);padding:4px;min-height:0}
+input[type=text],input[type=password],input[type=number],input[type=date]{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;min-height:40px;width:100%}
+input[type=number]{width:72px;text-align:center}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chip{display:inline-block;font-size:.8rem;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.verdict{border-left:5px solid var(--line)}
+.verdict.ok{border-left-color:var(--ok)} .verdict.warn{border-left-color:var(--warn)} .verdict.bad{border-left-color:var(--bad)}
+.verdict .big{font-size:1.5rem;font-weight:700;line-height:1.2;margin:0 0 4px}
+.verdict.ok .big{color:var(--ok)} .verdict.warn .big{color:var(--warn)} .verdict.bad .big{color:var(--bad)}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
+.weeknav .t{text-align:center;flex:1}
+.weeknav b{display:block}
+.goal{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.goal .name{font-weight:600}
+.goal .sub{font-size:.85rem;color:var(--muted)}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:40px;padding:0;font-size:1.2rem;line-height:1}
+.note{border-radius:8px;padding:9px 12px;margin:10px 0 0;font-size:.92rem;background:var(--chip)}
+.note.ok{background:var(--ok-soft);color:var(--ok)} .note.warn{background:var(--warn-soft);color:var(--warn)} .note.bad{background:var(--bad-soft);color:var(--bad)}
+.bar{position:relative;height:10px;border-radius:999px;background:var(--chip);margin:6px 0 2px;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--accent)}
+.bar.ok i{background:var(--ok)} .bar.warn i{background:var(--warn)} .bar.bad i{background:var(--bad)}
+.bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--text);opacity:.55}
+.pace{padding:10px 0;border-top:1px solid var(--line)}
+.pace:first-of-type,.goal:first-of-type{border-top:0}
+.grid{display:grid;grid-template-columns:auto repeat(13,1fr);gap:4px;align-items:center;font-size:.75rem}
+.grid .q{color:var(--muted);padding-right:4px}
+.cell{aspect-ratio:1;min-width:0;min-height:0;padding:0;border-radius:6px;font-size:.75rem;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--muted)}
+.cell.target{background:var(--ok);border-color:var(--ok);color:#fff}
+.cell.min{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.cell.missed{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.cell.buffer{background:var(--chip)}
+.cell.open{border-color:var(--accent);color:var(--accent)}
+.cell.sel{outline:2px solid var(--text);outline-offset:1px}
+@media (prefers-color-scheme:dark){.cell.target{color:#0b1a1a}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:10px 0 0;font-size:.8rem;color:var(--muted)}
+.ms{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.ms:first-of-type{border-top:0}
+.ms input[type=checkbox],.tick input{width:22px;height:22px;accent-color:var(--accent)}
+.ms.done .nm{text-decoration:line-through;color:var(--muted)}
+.tick{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.form{display:grid;gap:8px;margin:10px 0 0}
+.form.two{grid-template-columns:1fr 1fr}
+.form.two>:first-child{grid-column:1/-1}
+details{border-top:1px solid var(--line);padding:10px 0 0;margin:10px 0 0}
+details:first-of-type{border-top:0;margin-top:0;padding-top:0}
+summary{cursor:pointer;font-weight:600;padding:4px 0}
+ol{margin:8px 0 0;padding-left:20px} li{margin:0 0 6px}
+.gate{max-width:380px;margin:12vh auto 0}
+.gate form{display:grid;gap:10px}
+.gate label.chk{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--muted)}
+.err{color:var(--bad);font-size:.9rem;min-height:1.3em}
+.edit{display:grid;grid-template-columns:1fr 64px 64px auto;gap:6px;align-items:center;margin:0 0 6px;font-size:.85rem}
+.edit input[type=number]{width:100%}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<main class="wrap">
+  <p id="bootmsg" class="muted" role="status">Loading…</p>
+
+  <section id="gate" class="card gate" hidden>
+    <form id="gateForm">
+      <h1>Private page</h1>
+      <input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+      <label class="chk"><input type="checkbox" id="remember"> Remember on this device</label>
+      <button class="primary" type="submit">Open</button>
+      <div class="err" id="gateMsg" role="status"></div>
+    </form>
+  </section>
+
+  <section id="setup" class="card gate" hidden>
+    <form id="setupForm">
+      <h1>Set a password</h1>
+      <p class="muted">Everything you enter is encrypted with this password before it is saved. It cannot be recovered if you forget it. Use at least 10 characters.</p>
+      <input type="password" id="pw1" placeholder="New password" aria-label="New password" autocomplete="new-password" minlength="10" required>
+      <input type="password" id="pw2" placeholder="Repeat password" aria-label="Repeat password" autocomplete="new-password" minlength="10" required>
+      <label class="chk"><input type="checkbox" id="remember2"> Remember on this device</label>
+      <button class="primary" type="submit">Create</button>
+      <div class="err" id="setupMsg" role="status"></div>
+    </form>
+  </section>
+
+  <div id="app" hidden></div>
+</main>
+<script>
+"use strict";
+/* ---------- Configuration ---------- */
+const CFG = {
+  owner: "NileshkumarRaghuvanshi", repo: "NileshkumarRaghuvanshi.github.io", branch: "main",
+  path: "plan-720e7dc8d3f3/data.json",
+  start: "2027-01-04", weeks: 52, iter: 600000,
+  onTrack: 0.7, slipping: 0.5
+};
+const QUARTERS = ["Boot and bring-up", "Kernel internals", "Debug and performance", "AI on hardware"];
+const PHASES = ["Learn", "Build", "Write up or present"];
+const starter = () => ({
+  v: 1, goalsT: 0,
+  goals: [
+    {id: "read", name: "Reading", unit: "pages", target: 20, min: 10},
+    {id: "emb", name: "Embedded deep work", unit: "sessions", target: 3, min: 1},
+    {id: "bad", name: "Badminton", unit: "sessions", target: 2, min: 0, group: "sport"},
+    {id: "cri", name: "Cricket", unit: "sessions", target: 1, min: 0, group: "sport"},
+    {id: "rev", name: "Sunday review", unit: "times", target: 1, min: 0}
+  ],
+  monthly: [{id: "deliv", name: "Embedded deliverable"}, {id: "lead", name: "Leadership act"}],
+  weeks: {}, months: {},
+  milestones: [
+    {id: "q1", name: "Boot and bring-up: write-up done", due: "2027-03-28"},
+    {id: "b1", name: "Book 1 finished", due: "2027-04-30"},
+    {id: "q2", name: "Kernel internals: write-up done", due: "2027-06-27"},
+    {id: "up", name: "First upstream patch sent", due: "2027-06-27"},
+    {id: "b2", name: "Book 2 finished", due: "2027-08-31"},
+    {id: "q3", name: "Debug and performance: write-up done", due: "2027-09-26"},
+    {id: "q4", name: "Model running and profiled on an edge board", due: "2027-12-26"},
+    {id: "b3", name: "Book 3 finished (bonus)", due: "2027-12-31"}
+  ].map(m => Object.assign(m, {done: false, t: 0}))
+});
+
+/* ---------- Small helpers ---------- */
+const $ = s => document.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in attrs || {}) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "checked" || k === "open" || k === "disabled") e[k] = !!v;
+    else if (k === "value") e.value = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(3)) { if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return e;
+}
+const LS = {
+  get(k) { try { return localStorage.getItem("plan27-" + k); } catch (_) { return null; } },
+  set(k, v) { try { localStorage.setItem("plan27-" + k, v); } catch (_) {} },
+  del(k) { try { localStorage.removeItem("plan27-" + k); } catch (_) {} }
+};
+const plural = (n, unit) => unit === "pages" ? (n === 1 ? "page" : "pages") : unit === "sessions" ? (n === 1 ? "session" : "sessions") : unit === "times" ? (n === 1 ? "time" : "times") : unit;
+const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+
+/* ---------- Dates (whole days, no time zones) ---------- */
+const parseD = s => { const [y, m, d] = s.split("-").map(Number); return Math.floor(Date.UTC(y, m - 1, d) / 864e5); };
+const START = parseD(CFG.start);
+const qp = new URLSearchParams(location.search);
+function todayN() {
+  const o = qp.get("today");
+  if (o && /^\d{4}-\d\d-\d\d$/.test(o)) return parseD(o);
+  const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+}
+const fmt = (n, opt) => new Date(n * 864e5).toLocaleDateString("en-GB", Object.assign({day: "numeric", month: "short", timeZone: "UTC"}, opt || {}));
+const iso = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const wStart = w => START + (w - 1) * 7;
+const curWeek = () => Math.floor((todayN() - START) / 7) + 1;           // can be below 1 or above 52
+const liveWeek = () => Math.min(Math.max(curWeek(), 1), CFG.weeks);      // latest week you can log
+const doneWeeks = () => Math.min(Math.max(curWeek() - 1, 0), CFG.weeks); // fully finished weeks
+const isBuffer = w => w % 13 === 0;
+const monthKey = w => iso(wStart(w)).slice(0, 7);
+
+/* ---------- Plan maths ---------- */
+let S = null;
+const goals = () => S.goals.filter(g => g.target > 0);
+const val = (w, id) => { const e = S.weeks[w]; return (e && e.v[id]) || 0; };
+function minNeeds(w) {
+  const out = [];
+  for (const g of goals()) if (g.min > 0 && val(w, g.id) < g.min) { const n = g.min - val(w, g.id); out.push(n + " more " + plural(n, g.unit) + " of " + g.name.toLowerCase()); }
+  const sport = goals().filter(g => g.group === "sport");
+  if (sport.length && sport.reduce((s, g) => s + val(w, g.id), 0) < 1) out.push("1 sport session");
+  return out;
+}
+function weekState(w) {
+  if (w > liveWeek()) return "future";
+  if (isBuffer(w)) return "buffer";
+  if (goals().every(g => val(w, g.id) >= g.target)) return "target";
+  if (!minNeeds(w).length) return "min";
+  if (w === liveWeek() && curWeek() <= CFG.weeks) return "open";
+  return "missed";
+}
+function pace(g) {
+  let n = 0; for (let w = 1; w <= doneWeeks(); w++) if (!isBuffer(w)) n++;
+  const E = g.target * n;
+  let A = 0; for (let w = 1; w <= liveWeek(); w++) A += val(w, g.id);
+  if (!E) return {state: "new", A, E};
+  const r = A / E, line = Math.ceil(CFG.onTrack * E);
+  return {state: r >= 1 ? "target" : r >= CFG.onTrack ? "track" : r >= CFG.slipping ? "slip" : "behind", A, E, r, line};
+}
+const PACE = {target: ["On target", "ok"], track: ["On track", "ok"], slip: ["Slipping", "warn"], behind: ["Behind", "bad"], new: ["Just started", ""]};
+function missedLast() {
+  let pw = doneWeeks(); while (pw >= 1 && isBuffer(pw)) pw--;
+  const lw = liveWeek();
+  if (pw < 1 || pw === lw || isBuffer(lw)) return [];
+  return goals().filter(g => val(pw, g.id) < Math.max(g.min, 1) && val(lw, g.id) < Math.max(g.min, 1));
+}
+function monthInfo(key) {
+  const ws = []; for (let w = 1; w <= CFG.weeks; w++) if (monthKey(w) === key) ws.push(w);
+  const nb = ws.filter(w => !isBuffer(w)).length;
+  const rows = goals().map(g => ({name: g.name, unit: g.unit, a: ws.reduce((s, w) => s + val(w, g.id), 0), t: g.target * nb}));
+  const m = S.months[key];
+  const ticks = S.monthly.map(x => ({id: x.id, name: x.name, a: m && m.v[x.id] ? 1 : 0, t: 1}));
+  const all = rows.concat(ticks).filter(x => x.t > 0);
+  const score = all.length ? all.reduce((s, x) => s + Math.min(x.a / x.t, 1), 0) / all.length : 0;
+  return {key, ws, rows, ticks, score, complete: ws.length > 0 && ws[ws.length - 1] <= doneWeeks()};
+}
+function monthKeys() { const ks = []; for (let w = 1; w <= CFG.weeks; w++) { const k = monthKey(w); if (ks[ks.length - 1] !== k) ks.push(k); } return ks; }
+function resetNeeded() {
+  const done = monthKeys().map(monthInfo).filter(m => m.complete);
+  return done.length >= 2 && done.slice(-2).every(m => m.score < 0.5);
+}
+function merge(a, b) {
+  const o = JSON.parse(JSON.stringify(a));
+  if ((b.goalsT || 0) > (o.goalsT || 0)) { o.goals = b.goals; o.monthly = b.monthly; o.goalsT = b.goalsT; }
+  for (const part of ["weeks", "months"]) for (const k in b[part] || {}) {
+    const x = o[part][k], y = b[part][k];
+    if (!x) { o[part][k] = y; continue; }
+    const at = (e, id) => id in e.v ? (e.ts && e.ts[id]) || e.t || 0 : -1;   // each number keeps its own edit time
+    for (const id of new Set(Object.keys(x.v).concat(Object.keys(y.v)))) if (at(y, id) > at(x, id)) { x.v[id] = y.v[id]; (x.ts || (x.ts = {}))[id] = at(y, id); }
+    x.t = Math.max(x.t, y.t);
+  }
+  for (const m of b.milestones || []) { const i = o.milestones.findIndex(x => x.id === m.id); if (i < 0) o.milestones.push(m); else if (m.t > o.milestones[i].t) o.milestones[i] = m; }
+  return o;
+}
+
+/* ---------- Encryption ---------- */
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64e = buf => { const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let KEY = null, SALT = null, ITER = CFG.iter;
+async function derive(pw, salt, iter) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return crypto.subtle.deriveBits({name: "PBKDF2", salt, iterations: iter, hash: "SHA-256"}, base, 256);
+}
+const importKey = bits => crypto.subtle.importKey("raw", bits, "AES-GCM", false, ["encrypt", "decrypt"]);
+async function encrypt(key, bytes) { const iv = crypto.getRandomValues(new Uint8Array(12)); return {iv: b64e(iv), ct: b64e(await crypto.subtle.encrypt({name: "AES-GCM", iv}, key, bytes))}; }
+async function decrypt(key, o) { return crypto.subtle.decrypt({name: "AES-GCM", iv: b64d(o.iv)}, key, b64d(o.ct)); }
+async function seal(state) { const e = await encrypt(KEY, enc.encode(JSON.stringify(state))); return {v: 1, salt: b64e(SALT), iter: ITER, iv: e.iv, ct: e.ct}; }
+async function unseal(key, blob) { return JSON.parse(dec.decode(await decrypt(key, blob))); }
+
+/* ---------- Saving: this device first, then the repository ---------- */
+let token = null, rev = 0, syncing = false, syncTimer = 0, syncMsg = ["", ""], saveQ = Promise.resolve();
+function setSync(text, cls) { syncMsg = [text, cls || ""]; const c = $("#syncChip"); if (c) { c.textContent = text; c.className = "chip " + (cls || ""); } }
+function persist() { const snap = JSON.stringify(S); saveQ = saveQ.then(async () => { LS.set("blob", JSON.stringify(await seal(JSON.parse(snap)))); }).catch(() => {}); return saveQ; }
+function changed() {
+  rev++; LS.set("dirty", "1"); persist(); render();
+  if (token) { setSync("Saving…"); clearTimeout(syncTimer); syncTimer = setTimeout(sync, 6000); }
+  else setSync("Saved on this device only", "warn");
+}
+async function gh(method, body) {
+  const url = "https://api.github.com/repos/" + CFG.owner + "/" + CFG.repo + "/contents/" + CFG.path + (method === "GET" ? "?ref=" + CFG.branch + "&t=" + Date.now() : "");
+  const res = await fetch(url, {method, cache: "no-store", headers: {Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+  let j = null; try { j = await res.json(); } catch (_) {}
+  return {status: res.status, j};
+}
+function ghError(status) {
+  if (status === 401) return "GitHub rejected the token. Add a new one in Settings.";
+  if (status === 403 || status === 404) return "The token cannot write to this repository. It needs Contents read and write access.";
+  return "GitHub returned error " + status + ".";
+}
+async function sync() {
+  clearTimeout(syncTimer);
+  if (!token || syncing) return;
+  syncing = true; setSync("Saving…");
+  try {
+    let saved = false;
+    for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+      const r = await gh("GET");
+      let sha;
+      if (r.status === 200) {
+        sha = r.j.sha;
+        const blob = JSON.parse(dec.decode(b64d(r.j.content.replace(/\s/g, ""))));
+        if (blob.salt !== b64e(SALT)) throw new Error("The repository already holds data made with a different password. Reset this device in Settings, then open it with the original password.");
+        if (sha !== LS.get("sha")) { S = merge(S, await unseal(KEY, blob)); await persist(); render(); }
+      } else if (r.status !== 404) throw new Error(ghError(r.status));
+      if (LS.get("dirty") !== "1" && r.status === 200) { LS.set("sha", sha); saved = true; break; }
+      const at = rev;
+      const put = await gh("PUT", {message: "Update tracker data", branch: CFG.branch, sha, content: b64e(enc.encode(JSON.stringify(await seal(S))))});
+      if (put.status === 200 || put.status === 201) { LS.set("sha", put.j.content.sha); if (rev === at) LS.del("dirty"); saved = true; }
+      else if (put.status !== 409 && put.status !== 422) throw new Error(ghError(put.status));
+    }
+    if (!saved) throw new Error("Could not save because the file kept changing. Try again.");
+    setSync("Saved to GitHub " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}), "ok");
+  } catch (e) {
+    setSync(e instanceof TypeError ? "Offline. Saved on this device; will retry." : e.message, "bad");
+  } finally {
+    syncing = false;
+    if (LS.get("dirty") === "1" && token && syncMsg[1] !== "bad") syncTimer = setTimeout(sync, 6000);
+  }
+}
+async function loadToken() { try { const t = JSON.parse(LS.get("tok") || "null"); token = t ? dec.decode(await decrypt(KEY, t)) : null; } catch (_) { token = null; } }
+async function saveToken(t) { token = t; LS.set("tok", JSON.stringify(await encrypt(KEY, enc.encode(t)))); LS.set("dirty", "1"); render(); sync(); }
+
+/* ---------- Changes ---------- */
+function setVal(w, id, v) {
+  v = Math.max(0, Math.round(Number(v) || 0));
+  const e = S.weeks[w] || (S.weeks[w] = {v: {}, ts: {}, t: 0});
+  if ((e.v[id] || 0) === v) return;
+  e.v[id] = v; e.t = Date.now(); (e.ts || (e.ts = {}))[id] = e.t; changed();
+}
+function setTick(key, id, on) { const e = S.months[key] || (S.months[key] = {v: {}, t: 0}); e.v[id] = !!on; e.t = Date.now(); (e.ts || (e.ts = {}))[id] = e.t; changed(); }
+function touchGoals() { S.goalsT = Date.now(); changed(); }
+
+/* ---------- Screen ---------- */
+const ui = {week: 0, open: {}};
+function keep(id, summary, ...body) { return h("details", {open: !!ui.open[id], ontoggle: e => { ui.open[id] = e.target.open; }}, h("summary", null, summary), body); }
+
+function verdictCard() {
+  const cw = curWeek();
+  const overdue = S.milestones.filter(m => !m.del && !m.done && parseD(m.due) < todayN()).length;
+  let head, sub, cls = "";
+  if (cw < 1) { head = "Starts " + fmt(START, {weekday: "long"}); sub = "Anything you log before then counts towards week 1."; }
+  else if (doneWeeks() < 1) { head = "Week 1 under way"; sub = "Your pace shows here after the first full week."; }
+  else {
+    const ps = goals().map(g => ({g, p: pace(g)}));
+    const behind = ps.filter(x => x.p.state === "behind").map(x => x.g.name), slip = ps.filter(x => x.p.state === "slip").map(x => x.g.name);
+    if (behind.length) { head = "Behind"; cls = "bad"; sub = "Behind on " + list(behind) + ". Do a minimum week first, then build back up. Missed weeks are never repaid."; }
+    else if (slip.length) { head = "Slipping"; cls = "warn"; sub = list(slip) + (slip.length > 1 ? " are" : " is") + " below the on-track line. Put " + (slip.length > 1 ? "them" : "it") + " first this week."; }
+    else { head = "On track"; cls = "ok"; sub = "Every goal is at or above the on-track line."; }
+  }
+  if (overdue) { sub += " " + overdue + (overdue > 1 ? " milestones are" : " milestone is") + " overdue."; if (cls === "ok") cls = "warn"; }
+  return h("section", {class: "card verdict " + cls, "aria-live": "polite"},
+    h("p", {class: "big"}, head), h("p", {class: "muted"}, sub),
+    resetNeeded() && h("p", {class: "note bad"}, "Two months in a row under half your targets. Cut a goal instead of pushing harder: side-project features first, then the third book, then cricket nets. Reading and embedded go last."));
+}
+
+function weekCard() {
+  const w = ui.week, lw = liveWeek(), q = Math.floor((w - 1) / 13), pos = (w - 1) % 13;
+  const theme = isBuffer(w) ? "Buffer week: catch up or rest. Nothing is scheduled." : "Q" + (q + 1) + " · " + QUARTERS[q] + " · " + PHASES[Math.floor(pos / 4)];
+  const st = weekState(w), needs = minNeeds(w), miss = w === lw ? missedLast() : [];
+  const rows = goals().map(g => {
+    const v = val(w, g.id), step = g.unit === "pages" ? 5 : 1, met = v >= g.target;
+    return h("div", {class: "goal"},
+      h("div", null, h("div", {class: "name"}, g.name, met && !isBuffer(w) ? " ✓" : ""),
+        h("div", {class: "sub"}, v + " of " + g.target + " " + plural(g.target, g.unit) + (g.min > 0 ? " · minimum " + g.min : ""))),
+      h("div", {class: "stepper"},
+        h("button", {type: "button", "aria-label": "Less " + g.name, "data-k": "m-" + g.id, disabled: v <= 0, onclick: () => setVal(w, g.id, v - step)}, "−"),
+        h("input", {type: "number", inputmode: "numeric", min: 0, value: v, "aria-label": g.name + " this week", "data-k": "n-" + g.id, onchange: e => setVal(w, g.id, e.target.value)}),
+        h("button", {type: "button", "aria-label": "More " + g.name, "data-k": "p-" + g.id, onclick: () => setVal(w, g.id, v + step)}, "+")));
+  });
+  let note = null;
+  if (st === "target") note = h("p", {class: "note ok"}, "All targets met this week.");
+  else if (st === "min") note = h("p", {class: "note ok"}, "Minimum week met. This counts as a success.");
+  else if (st === "open") note = h("p", {class: "note"}, "To make this a minimum week: " + list(needs) + ".");
+  else if (st === "missed") note = h("p", {class: "note bad"}, "Missed week. Nothing to repay: pick up from the current week.");
+  return h("section", {class: "card"},
+    h("div", {class: "weeknav"},
+      h("button", {type: "button", "aria-label": "Previous week", "data-k": "wprev", disabled: w <= 1, onclick: () => { ui.week--; render(); }}, "‹"),
+      h("div", {class: "t"}, h("b", null, "Week " + w + (w === lw ? " · this week" : "")), h("span", {class: "muted"}, fmt(wStart(w)) + " to " + fmt(wStart(w) + 6))),
+      h("button", {type: "button", "aria-label": "Next week", "data-k": "wnext", disabled: w >= lw, onclick: () => { ui.week++; render(); }}, "›")),
+    h("p", {class: "muted", style: "text-align:center"}, theme),
+    rows, note,
+    miss.length > 0 && h("p", {class: "note warn"}, "Missed last week, so do " + (miss.length > 1 ? "these" : "this") + " first: " + list(miss.map(g => g.name)) + "."));
+}
+
+function paceCard() {
+  const items = goals().map(g => {
+    const p = pace(g), [label, cls] = PACE[p.state];
+    let line = p.A + " " + plural(p.A, g.unit) + " so far";
+    if (p.E) {
+      const gap = p.A - p.line;
+      line = p.A + " of " + p.E + " " + plural(p.E, g.unit) + " targeted so far · " + (gap > 0 ? gap + " above the on-track line" : gap < 0 ? -gap + " below the on-track line" : "exactly on the on-track line");
+    }
+    return h("div", {class: "pace"},
+      h("div", {class: "row between"}, h("b", null, g.name), h("span", {class: "chip " + cls}, label)),
+      p.E > 0 && h("div", {class: "bar " + cls, role: "img", "aria-label": g.name + ": " + label}, h("i", {style: "width:" + Math.min(100, Math.round(p.r * 100)) + "%"}), h("u", {style: "left:" + CFG.onTrack * 100 + "%"})),
+      h("div", {class: "muted"}, line));
+  });
+  return h("section", {class: "card"}, h("h2", null, "Year so far"), items,
+    h("p", {class: "muted", style: "margin-top:8px"}, "The mark on each bar is the on-track line: 70% of the full target for the weeks completed."));
+}
+
+function monthCard() {
+  const m = monthInfo(monthKey(ui.week));
+  const name = new Date(Date.UTC(+m.key.slice(0, 4), +m.key.slice(5) - 1, 1)).toLocaleDateString("en-GB", {month: "long", year: "numeric", timeZone: "UTC"});
+  const pct = Math.round(m.score * 100);
+  return h("section", {class: "card"},
+    h("div", {class: "row between"}, h("h2", {style: "margin:0"}, name), h("span", {class: "chip " + (m.complete ? (pct >= 70 ? "ok" : pct >= 50 ? "warn" : "bad") : "")}, pct + "% of month targets")),
+    m.rows.map(r => h("div", {class: "pace"},
+      h("div", {class: "row between"}, h("span", null, r.name), h("span", {class: "muted"}, r.a + " of " + r.t + " " + plural(r.t, r.unit))),
+      h("div", {class: "bar"}, h("i", {style: "width:" + (r.t ? Math.min(100, Math.round(r.a / r.t * 100)) : 0) + "%"})))),
+    m.ticks.map(t => h("label", {class: "tick"}, h("input", {type: "checkbox", checked: !!t.a, "data-k": "t-" + t.id, onchange: e => setTick(m.key, t.id, e.target.checked)}), h("span", null, t.name + " this month"))));
+}
+
+function milestoneCard() {
+  const now = todayN();
+  const items = S.milestones.filter(m => !m.del).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0).map(m => {
+    const due = parseD(m.due), left = due - now;
+    const chip = m.done ? ["Done", "ok"] : left < 0 ? ["Overdue", "bad"] : left <= 21 ? ["Due in " + left + (left === 1 ? " day" : " days"), "warn"] : ["By " + fmt(due), ""];
+    return h("div", {class: "ms" + (m.done ? " done" : "")},
+      h("input", {type: "checkbox", checked: !!m.done, "aria-label": m.name, "data-k": "ms-" + m.id, onchange: e => { m.done = e.target.checked; m.t = Date.now(); changed(); }}),
+      h("div", null, h("div", {class: "nm"}, m.name), h("button", {type: "button", class: "link small", onclick: () => { if (confirm("Remove this milestone?")) { m.del = true; m.t = Date.now(); changed(); } }}, "Remove")),
+      h("span", {class: "chip " + chip[1]}, chip[0]));
+  });
+  const nm = h("input", {type: "text", placeholder: "New milestone", "aria-label": "New milestone name", maxlength: 80});
+  const dt = h("input", {type: "date", "aria-label": "Due date", min: "2027-01-01", max: "2028-01-02"});
+  return h("section", {class: "card"}, h("h2", null, "Milestones"), items,
+    h("form", {class: "form two", onsubmit: e => { e.preventDefault(); if (!nm.value.trim() || !dt.value) return; S.milestones.push({id: "m" + Date.now().toString(36), name: nm.value.trim(), due: dt.value, done: false, t: Date.now()}); changed(); }},
+      nm, dt, h("button", {type: "submit"}, "Add")));
+}
+
+function yearCard() {
+  const SYM = {target: "✓", min: "~", missed: "×", buffer: "B", open: "•", future: ""};
+  const NAME = {target: "all targets met", min: "minimum met", missed: "missed", buffer: "buffer week", open: "in progress", future: "not started"};
+  const cells = [];
+  for (let q = 0; q < 4; q++) {
+    cells.push(h("span", {class: "q"}, "Q" + (q + 1)));
+    for (let i = 1; i <= 13; i++) {
+      const w = q * 13 + i, st = weekState(w);
+      cells.push(h("button", {type: "button", class: "cell " + st + (w === ui.week ? " sel" : ""), disabled: st === "future", "data-k": "c-" + w, "aria-label": "Week " + w + ", " + NAME[st], onclick: () => { ui.week = w; render(); window.scrollTo({top: 0, behavior: "smooth"}); }}, SYM[st]));
+    }
+  }
+  return h("section", {class: "card"}, h("h2", null, "The year"), h("div", {class: "grid"}, cells),
+    h("div", {class: "legend"}, ["✓ all targets", "~ minimum met", "× missed", "B buffer week", "• this week"].map(t => h("span", null, t))),
+    h("p", {class: "muted", style: "margin-top:8px"}, "Tap a week to log or correct it."));
+}
+
+function rulesCard() {
+  return h("section", {class: "card"},
+    keep("rules", "Recovery rules", h("ol", null,
+      h("li", null, "Minimum week: 10 pages, one embedded session and one sport session. On a bad week do only this; it counts as a success."),
+      h("li", null, "No debt: never double up to repay a missed week. On track means 70% of the full target, so about one week in three can slip."),
+      h("li", null, "Never miss twice: whatever you skipped last week comes first this week."),
+      h("li", null, "Buffer week: the last week of each quarter has nothing scheduled. Catch up or rest."),
+      h("li", null, "Monthly reset: under half your targets two months running means cut a goal, not push harder."))),
+    keep("goals", "Edit goals", goalsEditor()),
+    keep("settings", "Settings and backup", settings()));
+}
+
+function goalsEditor() {
+  const rows = S.goals.map(g => h("div", {class: "edit"},
+    h("input", {type: "text", value: g.name, "aria-label": "Goal name", maxlength: 40, onchange: e => { g.name = e.target.value.trim() || g.name; touchGoals(); }}),
+    h("input", {type: "number", min: 0, value: g.target, "aria-label": g.name + " weekly target", onchange: e => { g.target = Math.max(0, Math.round(+e.target.value || 0)); touchGoals(); }}),
+    h("input", {type: "number", min: 0, value: g.min, "aria-label": g.name + " weekly minimum", onchange: e => { g.min = Math.max(0, Math.round(+e.target.value || 0)); touchGoals(); }}),
+    h("button", {type: "button", class: "small", "aria-label": "Remove " + g.name, onclick: () => { if (confirm("Remove the goal “" + g.name + "”? Its logged numbers are kept.")) { S.goals = S.goals.filter(x => x !== g); touchGoals(); } }}, "×")));
+  const nm = h("input", {type: "text", placeholder: "New weekly goal", "aria-label": "New goal name", maxlength: 40});
+  const tg = h("input", {type: "number", min: 1, value: 1, "aria-label": "New goal weekly target"});
+  const mn = h("input", {type: "number", min: 0, value: 0, "aria-label": "New goal weekly minimum"});
+  return [h("div", {class: "edit muted"}, h("span", null, "Goal"), h("span", null, "Target"), h("span", null, "Minimum"), h("span")), rows,
+    h("form", {class: "edit", style: "margin-top:10px", onsubmit: e => { e.preventDefault(); if (!nm.value.trim()) return; S.goals.push({id: "g" + Date.now().toString(36), name: nm.value.trim(), unit: "sessions", target: Math.max(1, Math.round(+tg.value || 1)), min: Math.max(0, Math.round(+mn.value || 0))}); touchGoals(); }},
+      nm, tg, mn, h("button", {type: "submit", class: "small"}, "Add")),
+    h("p", {class: "muted"}, "Targets and minimums are per week. A target of 0 hides a goal.")];
+}
+
+function settings() {
+  const tk = h("input", {type: "password", placeholder: token ? "Token saved. Paste a new one to replace it" : "GitHub token", "aria-label": "GitHub token", autocomplete: "off"});
+  const file = h("input", {type: "file", accept: "application/json,.json", hidden: true, onchange: async e => {
+    try {
+      const blob = JSON.parse(await e.target.files[0].text());
+      if (blob.salt !== b64e(SALT)) throw new Error("That backup was made with a different password.");
+      S = merge(S, await unseal(KEY, blob)); changed();
+    } catch (err) { alert(err.message || "That file could not be read."); }
+  }});
+  return [
+    h("p", {class: "muted"}, token ? "Check-ins are saved to your repository as an encrypted file." : "Without a token, check-ins stay on this device. To save them to your repository, create a fine-grained GitHub token with Contents read and write access to this one repository and paste it here. It is stored on this device only, encrypted with your password."),
+    h("form", {class: "form two", onsubmit: e => { e.preventDefault(); if (tk.value.trim()) saveToken(tk.value.trim()); }}, tk, h("button", {type: "submit"}, "Save token"),
+      h("button", {type: "button", disabled: !token, onclick: () => { token = null; LS.del("tok"); setSync("Saved on this device only", "warn"); render(); }}, "Remove")),
+    h("div", {class: "row", style: "flex-wrap:wrap;margin-top:12px"},
+      h("button", {type: "button", disabled: !token, onclick: () => { LS.set("dirty", "1"); sync(); }}, "Save to GitHub now"),
+      h("button", {type: "button", onclick: async () => { await saveQ; const a = h("a", {href: URL.createObjectURL(new Blob([LS.get("blob")], {type: "application/json"})), download: "plan-backup-" + iso(todayN()) + ".json"}); a.click(); }}, "Download backup"),
+      h("button", {type: "button", onclick: () => file.click()}, "Restore backup"), file,
+      h("button", {type: "button", onclick: () => { if (confirm("Remove the plan data, password memory and token from this device? Data already saved to GitHub is not touched.")) { ["blob", "sha", "dirty", "key", "tok"].forEach(LS.del); location.reload(); } }}, "Reset this device"))];
+}
+
+function render() {
+  const app = $("#app"), k = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  app.replaceChildren(
+    h("div", {class: "top"},
+      h("div", null, h("h1", null, "2027 plan"), h("span", {class: "chip " + syncMsg[1], id: "syncChip", role: "status"}, syncMsg[0])),
+      h("button", {type: "button", class: "small", onclick: () => { LS.del("key"); location.reload(); }}, "Lock")),
+    verdictCard(), weekCard(), paceCard(), monthCard(), milestoneCard(), yearCard(), rulesCard());
+  if (k) { const el = app.querySelector('[data-k="' + k + '"]'); if (el && !el.disabled) el.focus({preventScroll: true}); }
+}
+
+/* ---------- Start-up ---------- */
+let base = null, localBlob = null, remoteBlob = null;
+async function start(bits, remember) {
+  KEY = await importKey(bits); SALT = b64d(base.salt); ITER = base.iter;
+  let st = await unseal(KEY, localBlob || remoteBlob);   // throws on a wrong password
+  if (localBlob && remoteBlob && remoteBlob.salt === localBlob.salt) { try { st = merge(st, await unseal(KEY, remoteBlob)); } catch (_) {} }
+  S = st;
+  if (remember) LS.set("key", b64e(bits));
+  await persist(); await loadToken();
+  ui.week = liveWeek();
+  setSync(token ? "Checking GitHub…" : "Saved on this device only", token ? "" : "warn");
+  $("#gate").hidden = true; $("#setup").hidden = true; $("#app").hidden = false; render();
+  if (token) sync();
+}
+$("#gateForm").onsubmit = async e => {
+  e.preventDefault(); const msg = $("#gateMsg"); msg.textContent = "Opening…";
+  try { await start(await derive($("#pw").value, b64d(base.salt), base.iter), $("#remember").checked); }
+  catch (_) { msg.textContent = "Wrong password."; }
+};
+$("#setupForm").onsubmit = async e => {
+  e.preventDefault(); const msg = $("#setupMsg"), p = $("#pw1").value;
+  if (p.length < 10) { msg.textContent = "Use at least 10 characters."; return; }
+  if (p !== $("#pw2").value) { msg.textContent = "The two passwords do not match."; return; }
+  msg.textContent = "Creating…";
+  SALT = crypto.getRandomValues(new Uint8Array(16)); ITER = CFG.iter;
+  const bits = await derive(p, SALT, ITER); KEY = await importKey(bits);
+  localBlob = await seal(starter()); base = localBlob; LS.set("blob", JSON.stringify(localBlob)); LS.set("dirty", "1");
+  await start(bits, $("#remember2").checked);
+};
+(async () => {
+  const boot = $("#bootmsg");
+  try { localBlob = JSON.parse(LS.get("blob") || "null"); } catch (_) { localBlob = null; }
+  let reachable = true;
+  try {
+    const res = await fetch("data.json?t=" + Date.now(), {cache: "no-store"});
+    if (res.ok) remoteBlob = await res.json(); else if (res.status !== 404) reachable = false;
+  } catch (_) { reachable = false; }
+  base = localBlob || remoteBlob;
+  boot.hidden = true;
+  if (!base) {
+    if (!reachable) { boot.hidden = false; boot.textContent = "Could not reach the site. Check your connection and reload."; return; }
+    $("#setup").hidden = false; $("#pw1").focus(); return;
+  }
+  const saved = LS.get("key");
+  if (saved) { try { await start(b64d(saved).buffer, false); return; } catch (_) { LS.del("key"); } }
+  $("#gate").hidden = false; $("#pw").focus();
+})();
+</script>
+</body></html>
